@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房屋设计软件 - HouseDesigner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 顶部菜单栏 -->
+        <header id="header">
+            <div class="header-left">
+                <h1>🏠 HouseDesigner</h1>
+            </div>
+            <div class="header-center">
+                <button id="btn-undo" class="header-btn" title="撤销 (Ctrl+Z)">↩ 撤销</button>
+                <button id="btn-redo" class="header-btn" title="重做 (Ctrl+Y)">↪ 重做</button>
+                <span class="separator">|</span>
+                <button id="btn-zoom-in" class="header-btn" title="放大">🔍+ 放大</button>
+                <button id="btn-zoom-out" class="header-btn" title="缩小">🔍− 缩小</button>
+                <button id="btn-zoom-fit" class="header-btn" title="适应画布">⊞ 适应</button>
+                <span id="zoom-display" class="zoom-display">100%</span>
+                <span class="separator">|</span>
+                <button id="btn-grid-toggle" class="header-btn active" title="网格开关">⊞ 网格</button>
+                <button id="btn-snap-toggle" class="header-btn active" title="吸附开关">🧲 吸附</button>
+                <span class="separator">|</span>
+                <button id="btn-export" class="header-btn" title="导出PNG">📥 导出PNG</button>
+                <button id="btn-save" class="header-btn" title="保存项目">💾 保存</button>
+                <button id="btn-load" class="header-btn" title="加载项目">📂 加载</button>
+                <input type="file" id="file-load-input" accept=".json" style="display:none">
+            </div>
+            <div class="header-right">
+                <button id="btn-clear" class="header-btn danger" title="清空画布">🗑 清空</button>
+            </div>
+        </header>
+
+        <div id="workspace">
+            <!-- 左侧工具栏 -->
+            <aside id="toolbar">
+                <div class="tool-group">
+                    <div class="tool-group-title">基本工具</div>
+                    <button class="tool-btn active" data-tool="select" title="选择/移动 (V)">
+                        <span class="tool-icon">⇱</span><span class="tool-label">选择</span>
+                    </button>
+                    <button class="tool-btn" data-tool="pan" title="平移画布 (H)">
+                        <span class="tool-icon">✋</span><span class="tool-label">平移</span>
+                    </button>
+                </div>
+
+                <div class="tool-group">
+                    <div class="tool-group-title">绘制结构</div>
+                    <button class="tool-btn" data-tool="wall" title="画墙 (W)">
+                        <span class="tool-icon">▬</span><span class="tool-label">画墙</span>
+                    </button>
+                    <button class="tool-btn" data-tool="room" title="画房间 (R)">
+                        <span class="tool-icon">▢</span><span class="tool-label">画房间</span>
+                    </button>
+                </div>
+
+                <div class="tool-group">
+                    <div class="tool-group-title">门窗</div>
+                    <button class="tool-btn" data-tool="door" title="放置门 (D)">
+                        <span class="tool-icon">🚪</span><span class="tool-label">门</span>
+                    </button>
+                    <button class="tool-btn" data-tool="window" title="放置窗 (N)">
+                        <span class="tool-icon">🪟</span><span class="tool-label">窗户</span>
+                    </button>
+                </div>
+
+                <div class="tool-group">
+                    <div class="tool-group-title">标注</div>
+                    <button class="tool-btn" data-tool="dimension" title="尺寸标注 (M)">
+                        <span class="tool-icon">↔</span><span class="tool-label">标注</span>
+                    </button>
+                    <button class="tool-btn" data-tool="text" title="文字标注 (T)">
+                        <span class="tool-icon">A</span><span class="tool-label">文字</span>
+                    </button>
+                </div>
+
+                <div class="tool-group">
+                    <div class="tool-group-title">操作</div>
+                    <button class="tool-btn" data-tool="eraser" title="删除对象 (E)">
+                        <span class="tool-icon">✕</span><span class="tool-label">删除</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- 主画布区域 -->
+            <main id="canvas-container">
+                <canvas id="design-canvas"></canvas>
+                <!-- 悬浮信息 -->
+                <div id="cursor-info"></div>
+                <div id="status-bar">
+                    <span id="status-tool">工具: 选择</span>
+                    <span id="status-pos">X: 0 Y: 0</span>
+                    <span id="status-size">画布: 2000 × 1500</span>
+                    <span id="status-objects">对象: 0</span>
+                </div>
+            </main>
+
+            <!-- 右侧面板 -->
+            <aside id="right-panel">
+                <!-- 属性面板 -->
+                <div class="panel" id="properties-panel">
+                    <div class="panel-header" data-toggle="properties-content">
+                        📋 属性
+                        <span class="toggle-icon">▾</span>
+                    </div>
+                    <div class="panel-content" id="properties-content">
+                        <div id="no-selection" class="hint-text">选择一个对象查看属性</div>
+                        <div id="selection-props" style="display:none">
+                            <div class="prop-row">
+                                <label>类型</label>
+                                <span id="prop-type">-</span>
+                            </div>
+                            <div class="prop-row">
+                                <label>X</label>
+                                <input type="number" id="prop-x" step="1">
+                            </div>
+                            <div class="prop-row">
+                                <label>Y</label>
+                                <input type="number" id="prop-y" step="1">
+                            </div>
+                            <div class="prop-row">
+                                <label>宽度</label>
+                                <input type="number" id="prop-w" step="1">
+                            </div>
+                            <div class="prop-row">
+                                <label>高度</label>
+                                <input type="number" id="prop-h" step="1">
+                            </div>
+                            <div class="prop-row">
+                                <label>旋转°</label>
+                                <input type="number" id="prop-rotation" step="15" min="0" max="360">
+                            </div>
+                            <div class="prop-row">
+                                <label>颜色</label>
+                                <input type="color" id="prop-color" value="#333333">
+                            </div>
+                            <div class="prop-row" id="prop-thickness-row">
+                                <label>厚度</label>
+                                <input type="number" id="prop-thickness" step="1" min="1" max="100">
+                            </div>
+                            <div class="prop-row" id="prop-text-row" style="display:none">
+                                <label>文字</label>
+                                <input type="text" id="prop-text-value">
+                            </div>
+                            <div class="prop-row" id="prop-label-row">
+                                <label>标签</label>
+                                <input type="text" id="prop-label" placeholder="如：客厅">
+                            </div>
+                            <button id="btn-delete-selected" class="panel-btn danger">🗑 删除选中</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 家具库面板 -->
+                <div class="panel" id="furniture-panel">
+                    <div class="panel-header" data-toggle="furniture-content">
+                        🪑 家具库
+                        <span class="toggle-icon">▾</span>
+                    </div>
+                    <div class="panel-content" id="furniture-content">
+                        <div class="furniture-category">
+                            <div class="category-title">客厅</div>
+                            <div class="furniture-grid">
+                                <div class="furniture-item" data-furniture="sofa" draggable="true">
+                                    <div class="furniture-preview sofa-preview"></div>
+                                    <span>沙发</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="armchair" draggable="true">
+                                    <div class="furniture-preview armchair-preview"></div>
+                                    <span>扶手椅</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="coffee-table" draggable="true">
+                                    <div class="furniture-preview coffeetable-preview"></div>
+                                    <span>茶几</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="tv-stand" draggable="true">
+                                    <div class="furniture-preview tvstand-preview"></div>
+                                    <span>电视柜</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="furniture-category">
+                            <div class="category-title">卧室</div>
+                            <div class="furniture-grid">
+                                <div class="furniture-item" data-furniture="bed-double" draggable="true">
+                                    <div class="furniture-preview bed-preview"></div>
+                                    <span>双人床</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="bed-single" draggable="true">
+                                    <div class="furniture-preview beds-preview"></div>
+                                    <span>单人床</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="wardrobe" draggable="true">
+                                    <div class="furniture-preview wardrobe-preview"></div>
+                                    <span>衣柜</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="nightstand" draggable="true">
+                                    <div class="furniture-preview nightstand-preview"></div>
+                                    <span>床头柜</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="furniture-category">
+                            <div class="category-title">厨卫</div>
+                            <div class="furniture-grid">
+                                <div class="furniture-item" data-furniture="dining-table" draggable="true">
+                                    <div class="furniture-preview diningtable-preview"></div>
+                                    <span>餐桌</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="chair" draggable="true">
+                                    <div class="furniture-preview chair-preview"></div>
+                                    <span>餐椅</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="toilet" draggable="true">
+                                    <div class="furniture-preview toilet-preview"></div>
+                                    <span>马桶</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="bathtub" draggable="true">
+                                    <div class="furniture-preview bathtub-preview"></div>
+                                    <span>浴缸</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="sink" draggable="true">
+                                    <div class="furniture-preview sink-preview"></div>
+                                    <span>洗手台</span>
+                                </div>
+                                <div class="furniture-item" data-furniture="stove" draggable="true">
+                                    <div class="furniture-preview stove-preview"></div>
+                                    <span>灶台</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 图层面板 -->
+                <div class="panel" id="layers-panel">
+                    <div class="panel-header" data-toggle="layers-content">
+                        📑 图层
+                        <span class="toggle-icon">▾</span>
+                    </div>
+                    <div class="panel-content" id="layers-content">
+                        <div id="layer-list"></div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- 文字输入对话框 -->
+    <div id="text-dialog" class="modal" style="display:none">
+        <div class="modal-content">
+            <h3>输入文字</h3>
+            <input type="text" id="text-input" placeholder="请输入文字标注..." autofocus>
+            <div class="modal-row">
+                <label>字号</label>
+                <input type="number" id="text-size-input" value="16" min="8" max="72">
+            </div>
+            <div class="modal-actions">
+                <button id="text-ok" class="panel-btn primary">确定</button>
+                <button id="text-cancel" class="panel-btn">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 墙体厚度设置 -->
+    <div id="wall-settings" class="floating-settings">
+        <label>墙厚:</label>
+        <input type="number" id="wall-thickness" value="24" min="6" max="100" step="2">
+        <label>cm</label>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
